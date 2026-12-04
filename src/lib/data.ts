@@ -87,3 +87,15 @@ export const getGroupContext = cache(async (groupId: string): Promise<GroupConte
     teamName: (teamId) => (teamId && teamNames.get(teamId)) || "TBD",
   };
 });
+
+/** Ids of the teams in this group that the viewer plays for. */
+export const getMyTeamIds = cache(async (groupId: string): Promise<Set<string>> => {
+  const [viewer, supabase] = await Promise.all([requireViewer(), createClient()]);
+  const { data, error } = await supabase
+    .from("team_members")
+    .select("team_id,teams!inner(group_id)")
+    .eq("user_id", viewer.id)
+    .eq("teams.group_id", groupId);
+  if (error) throw new DataLoadError(error.message);
+  return new Set((data ?? []).map((row) => row.team_id as string));
+});

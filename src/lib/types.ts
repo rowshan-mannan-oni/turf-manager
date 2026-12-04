@@ -125,8 +125,20 @@ export type TurfBooking = {
 export type ChatMessage = {
   id: string;
   group_id: string;
+  team_id: string | null;
   author_id: string;
   body: string;
+  created_at: string;
+};
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  data: { invitation_id?: string; team_id?: string; [key: string]: unknown };
+  read_at: string | null;
   created_at: string;
 };
 

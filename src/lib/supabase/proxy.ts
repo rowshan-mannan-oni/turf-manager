@@ -9,6 +9,7 @@ const protectedPrefixes = [
   "/join",
   "/tournaments",
   "/profile",
+  "/notifications",
   "/reset-password",
 ];
 const guestOnlyPaths = new Set(["/", "/login", "/signup", "/forgot-password"]);

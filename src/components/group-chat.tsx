@@ -10,15 +10,31 @@ const PAGE_SIZE = 50;
 
 type GroupChatProps = {
   groupId: string;
+  /** Set for a team chat; null for the whole-group chat. */
+  teamId: string | null;
+  title: string;
   viewerId: string;
-  isAdmin: boolean;
+  /** Group admin (group chat) or team captain (team chat). */
+  canModerate: boolean;
   initialMessages: ChatMessage[];
   initialHasMore: boolean;
   names: Record<string, string>;
 };
 
-/** Live group chat over Supabase Realtime. RLS restricts it to members. */
-export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initialHasMore, names }: GroupChatProps) {
+/**
+ * Live chat over Supabase Realtime. RLS restricts group chat to group members
+ * and team chat to that team's members.
+ */
+export function GroupChat({
+  groupId,
+  teamId,
+  title,
+  viewerId,
+  canModerate,
+  initialMessages,
+  initialHasMore,
+  names,
+}: GroupChatProps) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -31,12 +47,19 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
 
   useEffect(() => {
     const channel = supabase
-      .channel(`chat:${groupId}`)
+      .channel(`chat:${teamId ?? groupId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `group_id=eq.${groupId}` },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: teamId ? `team_id=eq.${teamId}` : `group_id=eq.${groupId}`,
+        },
         (payload) => {
           const message = payload.new as ChatMessage;
+          // The group filter also matches team messages the viewer can see.
+          if ((message.team_id ?? null) !== teamId) return;
           setMessages((current) => (current.some((m) => m.id === message.id) ? current : [...current, message]));
         },
       )
@@ -45,7 +68,7 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [groupId, supabase]);
+  }, [groupId, teamId, supabase]);
 
   useEffect(() => {
     if (stickToBottom.current) bottomRef.current?.scrollIntoView({ block: "end" });
@@ -61,8 +84,8 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
     stickToBottom.current = true;
     const { data, error: insertError } = await supabase
       .from("messages")
-      .insert({ group_id: groupId, body })
-      .select("id,group_id,author_id,body,created_at")
+      .insert({ group_id: groupId, team_id: teamId, body })
+      .select("id,group_id,team_id,author_id,body,created_at")
       .single();
     setSending(false);
 
@@ -78,10 +101,9 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
     const oldest = messages[0];
     if (!oldest) return;
     stickToBottom.current = false;
-    const { data, error: loadError } = await supabase
-      .from("messages")
-      .select("id,group_id,author_id,body,created_at")
-      .eq("group_id", groupId)
+    const base = supabase.from("messages").select("id,group_id,team_id,author_id,body,created_at");
+    const scoped = teamId ? base.eq("team_id", teamId) : base.eq("group_id", groupId).is("team_id", null);
+    const { data, error: loadError } = await scoped
       .lt("created_at", oldest.created_at)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
@@ -99,7 +121,7 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
   return (
     <section className="panel flex h-[70vh] min-h-96 flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-        <h2 className="font-semibold">Group chat</h2>
+        <h2 className="font-semibold">{title}</h2>
         <span className="flex items-center gap-2 text-xs text-slate-400">
           <span className={`h-2 w-2 rounded-full ${live ? "bg-emerald-400" : "bg-slate-600"}`} />
           {live ? "Live" : "Connecting…"}
@@ -130,7 +152,7 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
                 </span>
               ) : null}
               <div className="flex max-w-[85%] items-center gap-2">
-                {mine || isAdmin ? (
+                {mine || canModerate ? (
                   <button
                     type="button"
                     onClick={() => remove(message.id)}
@@ -160,7 +182,7 @@ export function GroupChat({ groupId, viewerId, isAdmin, initialMessages, initial
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={1000}
-          placeholder="Message the group…"
+          placeholder={teamId ? "Message your team…" : "Message the group…"}
           aria-label="Message"
         />
         <button className="btn-primary shrink-0" type="submit" disabled={sending || !draft.trim()}>

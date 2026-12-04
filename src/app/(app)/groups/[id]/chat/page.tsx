@@ -17,8 +17,9 @@ async function ChatContent({ params }: { params: Params }) {
     getGroupContext(id),
     supabase
       .from("messages")
-      .select("id,group_id,author_id,body,created_at")
+      .select("id,group_id,team_id,author_id,body,created_at")
       .eq("group_id", id)
+      .is("team_id", null)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE),
   ]);
@@ -31,8 +32,10 @@ async function ChatContent({ params }: { params: Params }) {
   return (
     <GroupChat
       groupId={id}
+      teamId={null}
+      title="Everyone"
       viewerId={context.viewer.id}
-      isAdmin={context.isAdmin}
+      canModerate={context.isAdmin}
       initialMessages={messages}
       initialHasMore={messages.length === PAGE_SIZE}
       names={names}

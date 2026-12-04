@@ -14,6 +14,7 @@ export const config = {
     "/join/:path*",
     "/tournaments/:path*",
     "/profile/:path*",
+    "/notifications/:path*",
     "/reset-password",
     "/login",
     "/signup",

@@ -156,8 +156,9 @@ whole file, click **Run**):
 | 2 | `20261101010000_phase1_groups_teams_matches.sql` | Groups, teams, invites, matches, RSVPs, notices |
 | 3 | `20261102000000_phase2_tournaments_bookings.sql` | Tournaments, fixtures, turfs, bookings |
 | 4 | `20261204000000_phase3_mvp_completion.sql` | Results + standings + brackets, match scores, pick-up teams, group turfs, chat, notice read receipts, realtime |
+| 5 | `20261205000000_phase4_teams_chat_notifications.sql` | Admin-only teams, private team chats, invites + join requests, notifications |
 
-If you already ran 1–3 earlier, run **only file 4**. The app shows a
+Run only the files you haven't run yet, in order. The app shows a
 "couldn't load this data" panel if a migration is missing.
 
 ## 10. Configure email authentication
@@ -201,12 +202,20 @@ feels very slow, sign-in fails, and `/api/health` reports
 - **Matches**: schedule (optionally on a saved turf, which books the slot and
   blocks clashes), RSVP with live headcount, see who's coming, split pick-up
   teams randomly, record the final score, cancel/reopen.
-- **Teams**: create, invite, accept/decline, remove players, transfer captain.
+- **Teams**: group admins create teams and pick the captain. Captains invite
+  players; players can also ask to join. Accept/decline from the team card or
+  the notification. Remove players, transfer captain.
 - **Tournaments**: league (round robin) or knockout with automatic byes; the
   organizer enters results; the league table and bracket update live.
 - **Turfs**: saved pitches with cost per hour; slot bookings with conflict
   detection.
-- **Chat**: realtime group chat.
+- **Chat**: realtime "Everyone" chat for the group, plus a private chat for
+  each team that only its players can read (enforced by RLS, so not even group
+  admins outside the team can see it).
+- **Notifications**: bell with live unread count and pop-up toasts for team
+  invites and join requests (answer them inline), new matches, cancellations,
+  final scores, pick-up teams, notices, tournaments, results, captaincy changes,
+  and new group members.
 - **Members**: promote/demote admins, remove members, reset the invite link,
   delete the group.
 - **Profile**: display name, phone, avatar link; password reset by email.

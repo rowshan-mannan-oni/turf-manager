@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { LocalTime } from "@/components/local-time";
 import { MatchCard } from "@/components/match-card";
 import { SectionSkeleton } from "@/components/skeletons";
-import { DataLoadError, getGroupContext } from "@/lib/data";
+import { DataLoadError, getGroupContext, getMyTeamIds } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { MatchWithRsvps, Notice } from "@/lib/types";
 
@@ -15,8 +15,9 @@ type NoticeRow = Notice & { notice_reads: { user_id: string }[] };
 
 async function OverviewContent({ params }: { params: Params }) {
   const { id } = await params;
-  const context = await getGroupContext(id);
+  const [context, myTeamIds] = await Promise.all([getGroupContext(id), getMyTeamIds(id)]);
   const { viewer, isAdmin, isCaptain, memberName, teams, members } = context;
+  const onATeam = myTeamIds.size > 0;
   const supabase = await createClient();
   const now = new Date();
 
@@ -51,7 +52,9 @@ async function OverviewContent({ params }: { params: Params }) {
 
   const gettingStarted = [
     { done: members.length > 1, label: "Invite your friends", hint: "Use the Invite friends button above." },
-    { done: teams.length > 0, label: "Create a team", href: `/groups/${id}/teams` },
+    isAdmin
+      ? { done: teams.length > 0, label: "Create teams and pick captains", href: `/groups/${id}/teams` }
+      : { done: onATeam || teams.length === 0, label: "Join a team", href: `/groups/${id}/teams` },
     { done: Boolean(nextMatch), label: "Schedule a match", href: `/groups/${id}/matches` },
   ];
   const showGettingStarted = gettingStarted.some((step) => !step.done);

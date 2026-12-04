@@ -23,7 +23,7 @@ export function GroupNav() {
       <ul className="flex min-w-max gap-1 border-b border-white/10">
         {tabs.map((tab) => {
           const href = tab.segment ? `${base}/${tab.segment}` : base;
-          const active = pathname === href;
+          const active = pathname === href || (tab.segment !== "" && pathname.startsWith(`${href}/`));
           return (
             <li key={tab.label}>
               <Link

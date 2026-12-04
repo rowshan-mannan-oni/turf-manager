@@ -105,7 +105,7 @@ This is a core requirement. The model is **role-based, scoped to a resource**
 | Action | Player | Team Captain | Organizer | Group Admin |
 |--------|:------:|:------------:|:---------:|:-----------:|
 | View group content | ✅ | ✅ | ✅ | ✅ |
-| Create a team | ✅ | ✅ | ✅ | ✅ |
+| Create a team | ❌ | ❌ | ❌ | ✅ |
 | Edit/delete own team | ❌ | ✅ (own team) | ❌ | ✅ |
 | Invite/remove members | ❌ | ✅ (own team) | ❌ | ✅ |
 | Create tournament | ✅ | ✅ | ✅ | ✅ |
@@ -313,6 +313,9 @@ tenants, not one project per group.
 - [x] In-app notifications: dashboard shows team invites and matches awaiting RSVP; unread notices.
 - [x] Availability conflict warnings for turf bookings.
 - [x] Profile editing, password reset, group admin management.
+- [x] Only group admins create teams (and choose the captain); players request to join.
+- [x] Private per-team chats, visible only to that team's players.
+- [x] In-app notification centre with realtime badge and toasts.
 - [ ] Email notifications / reminders.
 - [ ] PWA / add-to-home-screen for mobile.
 
