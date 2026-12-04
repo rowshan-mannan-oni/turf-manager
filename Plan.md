@@ -286,26 +286,35 @@ tenants, not one project per group.
 - [ ] Deploy empty app to Vercel to validate the pipeline.
 
 ### Phase 1 — MVP (core loop)
-- Auth (email/password).
-- Friend groups + membership.
-- Teams: create, invite, accept/decline, roster.
-- Friendly matches: create, RSVP, headcount.
-- Group notices (announcements).
-- Access control (RLS) for all of the above.
+**Status:** Implemented locally. Apply the Phase 1 SQL migration before using these features.
+- [x] Auth (email/password).
+- [x] Friend groups + membership.
+- [x] Teams: create, invite, accept/decline, roster.
+- [x] Friendly matches: create, RSVP, headcount.
+- [x] Group notices (announcements).
+- [x] Access control (RLS) for all of the above.
 
 ### Phase 2 — Tournaments & Booking
-- Create tournament with selectable match size (5/7/11) and cross-group teams.
-- Auto-generate fixtures / brackets (round-robin + knockout + group stage).
-- Record results, auto standings + bracket advancement.
-- Pick-up matches (auto-balance players who RSVP'd).
-- Turfs + bookings (track time slots).
+**Status:** Complete (2026-12-04). Requires the Phase 3 SQL migration.
+- [x] Database schema for tournaments with selectable match size (5/7/11) and cross-group teams.
+- [x] Database schema for round-robin, knockout, and group-stage fixtures.
+- [x] Database schema for turfs and conflict-protected bookings.
+- [x] Tournament creation UI and fixture generation for round-robin and knockout.
+- [x] Tournament fixture display page.
+- [x] Record results, auto standings + bracket advancement (byes advance automatically).
+- [x] Pick-up matches (random even split of players who RSVP'd "going").
+- [x] Turf management UI, slot booking, and match-linked bookings with conflict protection.
+- [ ] Group stage + knockout format (hidden in the UI until implemented).
+- [ ] Re-generate / manually adjust fixtures.
 
 ### Phase 3 — Polish & Real-time
-- Supabase Realtime for live RSVP/results.
-- Group chat (Realtime).
-- Notifications (in-app, then email).
-- Availability conflict warnings for turf bookings.
-- PWA / add-to-home-screen for mobile.
+- [x] Supabase Realtime for live RSVP/results.
+- [x] Group chat (Realtime, paginated history, delete own / admin delete).
+- [x] In-app notifications: dashboard shows team invites and matches awaiting RSVP; unread notices.
+- [x] Availability conflict warnings for turf bookings.
+- [x] Profile editing, password reset, group admin management.
+- [ ] Email notifications / reminders.
+- [ ] PWA / add-to-home-screen for mobile.
 
 ### Phase 4 — Nice-to-haves
 - Team stats / player stats.

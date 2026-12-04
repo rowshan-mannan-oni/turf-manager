@@ -4,7 +4,7 @@ A football/turf management app for friend groups, built with Next.js, React,
 TypeScript, Tailwind CSS, Supabase, and Vercel.
 
 The product requirements are in [Plan.md](./Plan.md). This README covers the
-Phase 0 local setup and first deployment.
+Phase 0 local setup and first deployment, plus Phase 1 authentication setup.
 
 ## What is already set up
 
@@ -141,3 +141,89 @@ GitHub.
 
 Phase 0 is complete when both the home page and health check work on Vercel.
 Every later push to the GitHub `main` branch will trigger a new deployment.
+
+---
+
+## 9. Apply the database migrations
+
+Apply **every** file in [`supabase/migrations`](./supabase/migrations) in
+order, each exactly once, via **Supabase → SQL Editor → New query** (paste the
+whole file, click **Run**):
+
+| Order | File | Adds |
+| --- | --- | --- |
+| 1 | `20261101000000_initial_auth_profiles.sql` | Profiles + RLS |
+| 2 | `20261101010000_phase1_groups_teams_matches.sql` | Groups, teams, invites, matches, RSVPs, notices |
+| 3 | `20261102000000_phase2_tournaments_bookings.sql` | Tournaments, fixtures, turfs, bookings |
+| 4 | `20261204000000_phase3_mvp_completion.sql` | Results + standings + brackets, match scores, pick-up teams, group turfs, chat, notice read receipts, realtime |
+
+If you already ran 1–3 earlier, run **only file 4**. The app shows a
+"couldn't load this data" panel if a migration is missing.
+
+## 10. Configure email authentication
+
+1. **Authentication → Sign In / Providers**: make sure **Email** is enabled.
+   Keep **Confirm email** on when sharing the app with friends.
+2. **Authentication → URL Configuration**:
+   - **Site URL**: your Vercel URL (or `http://localhost:3000` locally).
+   - **Redirect URLs**: add both
+     `http://localhost:3000/auth/confirm` and
+     `https://YOUR_APP.vercel.app/auth/confirm`.
+3. The default Supabase email templates work as-is (sign-up confirmation and
+   password reset both go through `/auth/confirm`).
+
+## 11. Supabase project paused?
+
+Free Supabase projects **pause after about a week without activity**. When
+paused, every page waits for an auth server that no longer answers: the app
+feels very slow, sign-in fails, and `/api/health` reports
+`connection_failed`.
+
+- **Fix now:** open the Supabase dashboard and click **Restore project**
+  (takes a few minutes).
+- **Prevent it:** [`vercel.json`](./vercel.json) schedules a daily Vercel Cron
+  call to `/api/health`, which queries the database and keeps the project
+  active. It runs automatically once deployed on Vercel.
+
+## 12. Inviting your friends
+
+1. Sign up, create a group on the dashboard.
+2. Click **Invite friends** in the group header. On a phone this opens the share
+   sheet (WhatsApp etc.); on desktop it copies the link.
+3. Friends open the link, create an account, and land straight in the group.
+
+## What the app does
+
+- **Dashboard**: team invitations, upcoming matches across all your groups
+  with one-tap RSVP, and your groups.
+- **Group → Overview**: next match, notices with unread tracking, a
+  getting-started checklist.
+- **Matches**: schedule (optionally on a saved turf, which books the slot and
+  blocks clashes), RSVP with live headcount, see who's coming, split pick-up
+  teams randomly, record the final score, cancel/reopen.
+- **Teams**: create, invite, accept/decline, remove players, transfer captain.
+- **Tournaments**: league (round robin) or knockout with automatic byes; the
+  organizer enters results; the league table and bracket update live.
+- **Turfs**: saved pitches with cost per hour; slot bookings with conflict
+  detection.
+- **Chat**: realtime group chat.
+- **Members**: promote/demote admins, remove members, reset the invite link,
+  delete the group.
+- **Profile**: display name, phone, avatar link; password reset by email.
+
+All permissions are enforced in the database with Row Level Security (see the
+access matrix in [Plan.md](./Plan.md)), not just hidden in the UI.
+
+## Performance notes
+
+- Auth uses `getClaims()`, which verifies the session JWT locally with cached
+  signing keys instead of calling Supabase Auth on every request.
+- Pages render a static shell immediately (Partial Prerendering) and stream
+  data in behind skeletons; nothing blocks on the session at the layout level.
+- Each group tab loads only its own data, in one parallel round-trip, with
+  names embedded via foreign keys.
+- Buttons show pending state immediately; RSVPs update optimistically.
+- `npm run dev` is much slower than production. Judge speed with
+  `npm run build && npm run start`, or on Vercel.
+- Put the Supabase project and the Vercel functions in the same region
+  (Vercel → Project → Settings → Functions → Region).

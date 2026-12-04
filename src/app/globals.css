@@ -22,3 +22,40 @@ body {
   background: #6ee7b7;
   color: #022c22;
 }
+
+@layer components {
+  .panel {
+    @apply rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/10;
+  }
+
+  .form-input {
+    @apply block w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-emerald-300/60 focus:ring-2 focus:ring-emerald-300/20;
+    color-scheme: dark;
+  }
+
+  select.form-input {
+    background-color: #10251b;
+    color: #f1f5f9;
+  }
+
+  select.form-input option {
+    background-color: #10251b;
+    color: #f1f5f9;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-emerald-300 px-5 py-2.5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-medium text-slate-100 transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-white/[0.08];
+  }
+}

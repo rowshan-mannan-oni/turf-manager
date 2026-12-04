@@ -1,8 +1,12 @@
-const foundationItems = [
-  "Next.js, React and TypeScript",
-  "Tailwind CSS and responsive layout",
-  "Supabase Auth-ready database migration",
-  "Row-level security from day one",
+import Link from "next/link";
+
+const features = [
+  "Groups for your crew, joined with one invite link",
+  "Matches with RSVPs, headcount and pick-up team splits",
+  "Teams with captains, invitations and rosters",
+  "League tables and knockout brackets that update themselves",
+  "Turf bookings that flag clashes before they happen",
+  "Live group chat and pinned notices",
 ];
 
 export default function Home() {
@@ -48,9 +52,9 @@ export default function Home() {
               Turf Manager
             </span>
           </div>
-          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs font-medium text-emerald-200">
-            Phase 0
-          </span>
+          <Link className="text-sm font-medium text-slate-300 hover:text-white" href="/login">
+            Sign in
+          </Link>
         </header>
 
         <section className="grid flex-1 items-center gap-12 py-16 lg:grid-cols-[1.15fr_.85fr] lg:py-20">
@@ -67,25 +71,22 @@ export default function Home() {
               tournaments. Built for you and your friends.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a
-                className="rounded-full bg-emerald-300 px-6 py-3 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-200"
-                href="/api/health"
-              >
-                Check app status
-              </a>
-              <span className="text-sm text-slate-400">
-                Vercel + Supabase ready
-              </span>
+              <Link className="btn-primary px-6 py-3" href="/signup">
+                Create a free account
+              </Link>
+              <Link className="btn-secondary px-6 py-3" href="/login">
+                Sign in
+              </Link>
             </div>
           </div>
 
           <aside className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-8">
-            <p className="text-sm font-medium text-slate-400">THE FOUNDATION</p>
+            <p className="text-sm font-medium text-slate-400">EVERYTHING IN ONE PLACE</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-              Ready for Phase 1
+              Built for friends who play
             </h2>
             <ul className="mt-6 space-y-4">
-              {foundationItems.map((item) => (
+              {features.map((item) => (
                 <li key={item} className="flex items-start gap-3 text-slate-200">
                   <span
                     aria-hidden="true"
@@ -100,8 +101,9 @@ export default function Home() {
           </aside>
         </section>
 
-        <footer className="border-t border-white/10 py-6 text-sm text-slate-500">
-          Turf Manager · Your next match starts here.
+        <footer className="flex items-center justify-between border-t border-white/10 py-6 text-sm text-slate-500">
+          <span>Turf Manager · Your next match starts here.</span>
+          <span>Free for your crew</span>
         </footer>
       </main>
     </div>

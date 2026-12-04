@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 import { getSupabaseConfig } from "./config";
 
-export async function createClient() {
+async function createSupabaseServerClient() {
   const config = getSupabaseConfig();
 
   if (!config) {
@@ -25,10 +26,16 @@ export async function createClient() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // Server Components cannot write cookies. Session refresh belongs in
-          // the auth route handlers/middleware added during Phase 1.
+          // Server Components cannot write cookies. The proxy refreshes the
+          // session before rendering, so this is safe to ignore here.
         }
       },
     },
   });
 }
+
+/**
+ * One Supabase client per request. React's cache() shares it between the
+ * layout, page, and every component that renders during the same request.
+ */
+export const createClient = cache(createSupabaseServerClient);
