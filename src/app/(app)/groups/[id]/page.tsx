@@ -21,7 +21,7 @@ async function OverviewContent({ params }: { params: Params }) {
   const supabase = await createClient();
   const now = new Date();
 
-  const [noticesResult, nextMatchResult] = await Promise.all([
+  const [noticesResult, nextMatchResult, awaitingResult] = await Promise.all([
     supabase
       .from("notices")
       .select("id,group_id,title,body,author_id,created_at,notice_reads(user_id)")
@@ -39,6 +39,12 @@ async function OverviewContent({ params }: { params: Params }) {
       .gte("scheduled_at", now.toISOString())
       .order("scheduled_at")
       .limit(1),
+    supabase
+      .from("matches")
+      .select("id", { count: "exact", head: true })
+      .eq("group_id", id)
+      .eq("status", "scheduled")
+      .lt("scheduled_at", now.toISOString()),
   ]);
 
   if (noticesResult.error || nextMatchResult.error) {
@@ -48,6 +54,7 @@ async function OverviewContent({ params }: { params: Params }) {
   const notices = noticesResult.data as unknown as NoticeRow[];
   const nextMatch = (nextMatchResult.data as unknown as MatchWithRsvps[])[0];
   const canPost = isAdmin || isCaptain;
+  const awaitingScores = awaitingResult.count ?? 0;
   const unread = notices.filter((notice) => notice.notice_reads.length === 0).length;
 
   const gettingStarted = [
@@ -62,6 +69,20 @@ async function OverviewContent({ params }: { params: Params }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
       <div className="space-y-8">
+        {awaitingScores > 0 ? (
+          <Link
+            href={`/groups/${id}/matches`}
+            className="panel flex items-center justify-between gap-3 border-amber-300/30 p-5 hover:border-amber-300/50"
+          >
+            <span>
+              <span className="block font-semibold">
+                {awaitingScores === 1 ? "1 match is" : `${awaitingScores} matches are`} waiting for a score
+              </span>
+              <span className="text-sm text-slate-400">Record the result and goal scorers so stats stay up to date.</span>
+            </span>
+            <span className="text-amber-200">→</span>
+          </Link>
+        ) : null}
         {showGettingStarted ? (
           <section className="panel border-emerald-300/25 p-6">
             <h2 className="text-lg font-semibold">Get your group playing</h2>

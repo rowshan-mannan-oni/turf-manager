@@ -101,31 +101,48 @@ async function MatchesContent({ params }: { params: Params }) {
   const { id } = await params;
   const supabase = await createClient();
   const now = new Date();
-  // Keep a match under "Upcoming" until a few hours after kickoff, so the
-  // score can be recorded from the same list.
-  const cutoff = new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString();
+  const nowIso = now.toISOString();
 
-  const [context, rosters, upcomingResult, pastResult, turfsResult] = await Promise.all([
+  // Three lists: kicked off but no score yet (any age, so none get lost),
+  // still to come, and finished or cancelled.
+  const [context, rosters, awaitingResult, upcomingResult, pastResult, turfsResult] = await Promise.all([
     getGroupContext(id),
     getTeamRosters(id),
-    supabase.from("matches").select(MATCH_COLUMNS).eq("group_id", id).gte("scheduled_at", cutoff).order("scheduled_at"),
     supabase
       .from("matches")
       .select(MATCH_COLUMNS)
       .eq("group_id", id)
-      .lt("scheduled_at", cutoff)
+      .eq("status", "scheduled")
+      .lt("scheduled_at", nowIso)
       .order("scheduled_at", { ascending: false })
-      .limit(10),
+      .limit(30),
+    supabase
+      .from("matches")
+      .select(MATCH_COLUMNS)
+      .eq("group_id", id)
+      .eq("status", "scheduled")
+      .gte("scheduled_at", nowIso)
+      .order("scheduled_at"),
+    supabase
+      .from("matches")
+      .select(MATCH_COLUMNS)
+      .eq("group_id", id)
+      .in("status", ["completed", "cancelled"])
+      .order("scheduled_at", { ascending: false })
+      .limit(30),
     supabase.from("turfs").select("id,name").eq("group_id", id).order("name"),
   ]);
 
-  if (upcomingResult.error || pastResult.error || turfsResult.error) {
-    throw new DataLoadError(upcomingResult.error?.message ?? pastResult.error?.message ?? turfsResult.error?.message);
-  }
+  const failed = awaitingResult.error ?? upcomingResult.error ?? pastResult.error ?? turfsResult.error;
+  if (failed) throw new DataLoadError(failed.message);
 
+  const awaiting = awaitingResult.data as unknown as MatchWithRsvps[];
   const upcoming = upcomingResult.data as unknown as MatchWithRsvps[];
   const past = pastResult.data as unknown as MatchWithRsvps[];
   const nowMs = now.getTime();
+  const card = (match: MatchWithRsvps) => (
+    <MatchCard key={match.id} match={match} context={context} now={nowMs} rosters={rosters} />
+  );
 
   return (
     <div className="space-y-8">
@@ -133,6 +150,19 @@ async function MatchesContent({ params }: { params: Params }) {
         channel={`matches:${id}`}
         subscriptions={[{ table: "matches", filter: `group_id=eq.${id}` }, { table: "match_rsvps" }]}
       />
+      {awaiting.length > 0 ? (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Waiting for a score</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              These have kicked off. The match creator, a group admin or a team captain can tap “Record final score”,
+              or cancel the match if it didn&apos;t happen.
+            </p>
+          </div>
+          {awaiting.map(card)}
+        </section>
+      ) : null}
+
       <CreateMatchForm groupId={id} teams={context.teams} turfs={turfsResult.data ?? []} />
 
       <section className="space-y-4">
@@ -142,18 +172,20 @@ async function MatchesContent({ params }: { params: Params }) {
             No upcoming matches. Schedule one above.
           </p>
         ) : (
-          upcoming.map((match) => <MatchCard key={match.id} match={match} context={context} now={nowMs} rosters={rosters} />)
+          upcoming.map(card)
         )}
       </section>
 
-      {past.length > 0 ? (
-        <section className="space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight">Recent</h2>
-          {past.map((match) => (
-            <MatchCard key={match.id} match={match} context={context} now={nowMs} rosters={rosters} />
-          ))}
-        </section>
-      ) : null}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold tracking-tight">Results</h2>
+        {past.length === 0 ? (
+          <p className="rounded-3xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">
+            No finished matches yet. Scores you record appear here.
+          </p>
+        ) : (
+          past.map(card)
+        )}
+      </section>
     </div>
   );
 }
