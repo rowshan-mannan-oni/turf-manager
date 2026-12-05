@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { dbMessage, fail, field, firstIssue, ok } from "@/lib/action-helpers";
+import { dbMessage, fail, field, firstIssue, ok, parseScorers } from "@/lib/action-helpers";
 import { requireViewer } from "@/lib/auth";
 import { makeKnockoutFixtures, makeRoundRobinFixtures, shuffle } from "@/lib/fixtures";
 import { createClient } from "@/lib/supabase/server";
@@ -82,6 +82,8 @@ export async function recordFixtureResult(_: ActionResult, formData: FormData): 
       penaltyWinnerId: field(formData, "penaltyWinnerId"),
     });
   if (!parsed.success) return fail("Scores must be whole numbers from 0 to 99.");
+  const scorers = parseScorers(formData);
+  if (scorers === "invalid") return fail("Check the goal scorers.");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_fixture_result", {
@@ -89,11 +91,82 @@ export async function recordFixtureResult(_: ActionResult, formData: FormData): 
     new_home_score: parsed.data.homeScore,
     new_away_score: parsed.data.awayScore,
     penalty_winner_id: parsed.data.penaltyWinnerId,
+    scorers,
   });
   if (error) return fail(dbMessage(error, "Could not save the result."));
 
   refresh();
   return ok("Result saved.");
+}
+
+/** Reschedule a fixture, swap home/away, or change a first-round knockout pairing. */
+export async function editFixture(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await requireViewer();
+  const optionalUuid = z.union([z.uuid(), z.literal("")]).transform((value) => value || null);
+  const parsed = z
+    .object({ fixtureId: z.uuid(), homeTeamId: optionalUuid, awayTeamId: optionalUuid, scheduledAt: z.string() })
+    .safeParse({
+      fixtureId: field(formData, "fixtureId"),
+      homeTeamId: field(formData, "homeTeamId"),
+      awayTeamId: field(formData, "awayTeamId"),
+      scheduledAt: field(formData, "scheduledAt"),
+    });
+  if (!parsed.success) return fail("Check the fixture details.");
+
+  let scheduledAt: string | null = null;
+  if (parsed.data.scheduledAt) {
+    const date = localDateTimeToUtc(parsed.data.scheduledAt, field(formData, "timeZone"));
+    if (!date) return fail("Enter a valid date and time.");
+    scheduledAt = date.toISOString();
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("edit_fixture", {
+    target_fixture_id: parsed.data.fixtureId,
+    new_scheduled_at: scheduledAt,
+    new_home_team: parsed.data.homeTeamId,
+    new_away_team: parsed.data.awayTeamId,
+  });
+  if (error) return fail(dbMessage(error, "Could not update the fixture."));
+
+  refresh();
+  return ok("Fixture updated.");
+}
+
+/** New random draw with the chosen teams and format. Wipes all results. */
+export async function regenerateTournament(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await requireViewer();
+  const parsed = z
+    .object({
+      tournamentId: z.uuid(),
+      format: z.enum(["round_robin", "knockout"], "Choose a format."),
+      teamIds: z
+        .array(z.uuid())
+        .min(2, "Select at least two teams.")
+        .max(64, "A tournament can have at most 64 teams."),
+    })
+    .safeParse({
+      tournamentId: field(formData, "tournamentId"),
+      format: field(formData, "format"),
+      teamIds: [...new Set(formData.getAll("teamIds").filter((value) => typeof value === "string"))],
+    });
+  if (!parsed.success) return fail(firstIssue(parsed.error, "Check the teams and format."));
+
+  const seeded = shuffle(parsed.data.teamIds);
+  const fixtures =
+    parsed.data.format === "round_robin" ? makeRoundRobinFixtures(seeded) : makeKnockoutFixtures(seeded);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("regenerate_tournament", {
+    target_tournament_id: parsed.data.tournamentId,
+    tournament_format: parsed.data.format,
+    team_ids: seeded,
+    fixtures,
+  });
+  if (error) return fail(dbMessage(error, "Could not redraw the fixtures."));
+
+  refresh();
+  return ok("New fixtures drawn.");
 }
 
 export async function setTournamentStatus(_: ActionResult, formData: FormData): Promise<ActionResult> {

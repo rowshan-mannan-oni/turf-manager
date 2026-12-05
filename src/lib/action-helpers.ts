@@ -1,5 +1,5 @@
 import type { PostgrestError } from "@supabase/supabase-js";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { ActionResult } from "@/lib/types";
 
@@ -33,3 +33,28 @@ export function dbMessage(error: PostgrestError | null, fallback: string) {
   if (error.code === "23505") return "That already exists.";
   return fallback;
 }
+
+/**
+ * Parses the `scorers` field posted by ScoreFields. Returns null when the
+ * form has no scorers field (keep existing scorers), or "invalid".
+ */
+export function parseScorers(formData: FormData): { user_id: string; side: "home" | "away"; goals: number }[] | null | "invalid" {
+  const raw = formData.get("scorers");
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = scorersSchema.safeParse(JSON.parse(raw || "[]"));
+    return parsed.success ? parsed.data : "invalid";
+  } catch {
+    return "invalid";
+  }
+}
+
+const scorersSchema = z
+  .array(
+    z.object({
+      user_id: z.uuid(),
+      side: z.enum(["home", "away"]),
+      goals: z.number().int().min(1).max(99),
+    }),
+  )
+  .max(60);

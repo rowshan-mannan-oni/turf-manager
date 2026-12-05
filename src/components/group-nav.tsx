@@ -8,6 +8,7 @@ const tabs = [
   { segment: "matches", label: "Matches" },
   { segment: "teams", label: "Teams" },
   { segment: "tournaments", label: "Tournaments" },
+  { segment: "stats", label: "Stats" },
   { segment: "turfs", label: "Turfs" },
   { segment: "chat", label: "Chat" },
   { segment: "members", label: "Members" },

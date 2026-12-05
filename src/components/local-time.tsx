@@ -53,3 +53,23 @@ export function TimeZoneField() {
   );
   return <input type="hidden" name="timeZone" value={timeZone} />;
 }
+
+function toLocalInputValue(iso: string) {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * `datetime-local` input pre-filled with a stored time in the viewer's own
+ * time zone. Pair it with TimeZoneField so the server can convert it back.
+ */
+export function LocalDateTimeInput({ name, iso, className }: { name: string; iso: string | null; className?: string }) {
+  const value = useSyncExternalStore(
+    noopSubscribe,
+    () => (iso ? toLocalInputValue(iso) : ""),
+    () => null,
+  );
+  // Remount once the local value is known (the server cannot know the zone).
+  return <input key={value ?? "server"} className={className} type="datetime-local" name={name} defaultValue={value ?? ""} />;
+}

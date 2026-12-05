@@ -99,3 +99,21 @@ export const getMyTeamIds = cache(async (groupId: string): Promise<Set<string>> 
   if (error) throw new DataLoadError(error.message);
   return new Set((data ?? []).map((row) => row.team_id as string));
 });
+
+/** Team id → player ids, for every team in the group. */
+export const getTeamRosters = cache(async (groupId: string): Promise<Map<string, string[]>> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("team_members")
+    .select("team_id,user_id,teams!inner(group_id)")
+    .eq("teams.group_id", groupId)
+    .order("created_at");
+  if (error) throw new DataLoadError(error.message);
+  const rosters = new Map<string, string[]>();
+  for (const row of data ?? []) {
+    const list = rosters.get(row.team_id as string) ?? [];
+    list.push(row.user_id as string);
+    rosters.set(row.team_id as string, list);
+  }
+  return rosters;
+});

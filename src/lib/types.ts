@@ -64,7 +64,9 @@ export type Match = {
   pickup_teams: { home: string[]; away: string[] } | null;
 };
 
-export type MatchWithRsvps = Match & { match_rsvps: MatchRsvp[] };
+export type GoalEntry = { scorer_id: string; side: "home" | "away"; goals: number };
+
+export type MatchWithRsvps = Match & { match_rsvps: MatchRsvp[]; goals?: GoalEntry[] };
 
 export type Notice = {
   id: string;
@@ -98,7 +100,9 @@ export type TournamentFixture = {
   home_score: number | null;
   away_score: number | null;
   winner_team_id: string | null;
+  scheduled_at: string | null;
   status: "pending" | "scheduled" | "completed" | "bye";
+  goals?: GoalEntry[];
 };
 
 export type Turf = {

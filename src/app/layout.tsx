@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "Turf Manager | Football, organized",
   description:
     "Organize football teams, matches, turf bookings, and tournaments with your friends.",
+  applicationName: "Turf Manager",
+  appleWebApp: { capable: true, title: "Turf Manager", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#07150f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

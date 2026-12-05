@@ -6,6 +6,7 @@ import { respondToTeamInvitation } from "@/app/actions/teams";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DataError } from "@/components/data-error";
 import { LocalTime } from "@/components/local-time";
+import { PushSetup } from "@/components/push-setup";
 import { RsvpButtons } from "@/components/rsvp-buttons";
 import { SectionSkeleton } from "@/components/skeletons";
 import { requireViewer } from "@/lib/auth";
@@ -186,6 +187,8 @@ export default function DashboardPage() {
         <p className="text-sm font-semibold tracking-widest text-emerald-300 uppercase">Your football hub</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Dashboard</h1>
       </div>
+
+      <PushSetup variant="banner" />
 
       <Suspense fallback={<SectionSkeleton rows={2} />}>
         <DashboardData />

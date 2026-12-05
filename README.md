@@ -157,11 +157,46 @@ whole file, click **Run**):
 | 3 | `20261102000000_phase2_tournaments_bookings.sql` | Tournaments, fixtures, turfs, bookings |
 | 4 | `20261204000000_phase3_mvp_completion.sql` | Results + standings + brackets, match scores, pick-up teams, group turfs, chat, notice read receipts, realtime |
 | 5 | `20261205000000_phase4_teams_chat_notifications.sql` | Admin-only teams, private team chats, invites + join requests, notifications |
+| 6 | `20261206000000_phase5_reminders_stats_fixtures.sql` | Goal scorers + stats, fixture editing and redraws, match reminders, phone push (schedules a 1-minute `pg_cron` job) |
 
 Run only the files you haven't run yet, in order. The app shows a
 "couldn't load this data" panel if a migration is missing.
 
-## 10. Configure email authentication
+## 10. Phone push notifications and reminders
+
+Match reminders (the day before and 2 hours before kick-off, plus an RSVP
+nudge) appear in the in-app bell as soon as migration 6 is applied. To also
+send them, and every other notification, to phones:
+
+1. **Keys.** Run `npx web-push generate-vapid-keys`, then add three variables
+   in Vercel (Project → Settings → Environment Variables) and redeploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public key |
+   | `VAPID_PRIVATE_KEY` | Private key (keep secret) |
+   | `VAPID_SUBJECT` | `mailto:` your email (push services use it to contact you about problems) |
+
+2. **Delivery.** Migration 6 schedules a database job that runs every minute
+   and calls `/api/push/dispatch` when there is something to send. Tell it
+   where the app lives and give it a long random secret (Supabase → SQL Editor):
+
+   ```sql
+   insert into private.settings (key, value) values
+     ('push_dispatch_url', 'https://YOUR-DOMAIN/api/push/dispatch'),
+     ('push_dispatch_secret', 'a-long-random-secret')
+   on conflict (key) do update set value = excluded.value;
+   ```
+
+   The domain must open without a Vercel login (Deployment Protection must not
+   cover it). The secret lives only in the database: the route forwards it to a
+   database function that checks it.
+
+3. **Each player** taps **Turn on** in the dashboard banner or on their Profile.
+   On iPhone/iPad, notifications work only after **Share → Add to Home
+   Screen** and opening the app from the home screen (iOS 16.4+).
+
+## 11. Configure email authentication
 
 1. **Authentication → Sign In / Providers**: make sure **Email** is enabled.
    Keep **Confirm email** on when sharing the app with friends.
@@ -173,7 +208,7 @@ Run only the files you haven't run yet, in order. The app shows a
 3. The default Supabase email templates work as-is (sign-up confirmation and
    password reset both go through `/auth/confirm`).
 
-## 11. Supabase project paused?
+## 12. Supabase project paused?
 
 Free Supabase projects **pause after about a week without activity**. When
 paused, every page waits for an auth server that no longer answers: the app
@@ -186,7 +221,7 @@ feels very slow, sign-in fails, and `/api/health` reports
   call to `/api/health`, which queries the database and keeps the project
   active. It runs automatically once deployed on Vercel.
 
-## 12. Inviting your friends
+## 13. Inviting your friends
 
 1. Sign up, create a group on the dashboard.
 2. Click **Invite friends** in the group header. On a phone this opens the share
@@ -201,12 +236,17 @@ feels very slow, sign-in fails, and `/api/health` reports
   getting-started checklist.
 - **Matches**: schedule (optionally on a saved turf, which books the slot and
   blocks clashes), RSVP with live headcount, see who's coming, split pick-up
-  teams randomly, record the final score, cancel/reopen.
+  teams randomly, record the final score and tap + for each goal scorer,
+  cancel/reopen.
 - **Teams**: group admins create teams and pick the captain. Captains invite
   players; players can also ask to join. Accept/decline from the team card or
   the notification. Remove players, transfer captain.
 - **Tournaments**: league (round robin) or knockout with automatic byes; the
-  organizer enters results; the league table and bracket update live.
+  organizer enters results and scorers; the league table, bracket and top
+  scorers update live. Set each fixture's kick-off time, swap home/away,
+  re-pair first-round knockout games, or change the teams/format and redraw.
+- **Stats**: your matches played, W/D/L, goals and attendance; the group's top
+  scorers; a player table; team records across friendlies and tournaments.
 - **Turfs**: saved pitches with cost per hour; slot bookings with conflict
   detection.
 - **Chat**: realtime "Everyone" chat for the group, plus a private chat for
@@ -215,7 +255,9 @@ feels very slow, sign-in fails, and `/api/health` reports
 - **Notifications**: bell with live unread count and pop-up toasts for team
   invites and join requests (answer them inline), new matches, cancellations,
   final scores, pick-up teams, notices, tournaments, results, captaincy changes,
-  and new group members.
+  and new group members. Match and fixture reminders the day before and 2
+  hours before kick-off, plus an RSVP nudge. All of it can also arrive as phone
+  push notifications, and the app installs to the home screen.
 - **Members**: promote/demote admins, remove members, reset the invite link,
   delete the group.
 - **Profile**: display name, phone, avatar link; password reset by email.

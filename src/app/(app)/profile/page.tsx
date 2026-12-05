@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { updateProfile } from "@/app/actions/profile";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DataError } from "@/components/data-error";
+import { PushSetup } from "@/components/push-setup";
 import { SectionSkeleton } from "@/components/skeletons";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,7 @@ export default function ProfilePage() {
       <Suspense fallback={<SectionSkeleton rows={1} />}>
         <ProfileForm />
       </Suspense>
+      <PushSetup variant="card" />
     </div>
   );
 }

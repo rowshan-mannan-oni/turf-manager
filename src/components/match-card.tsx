@@ -7,6 +7,8 @@ import {
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { LocalTime } from "@/components/local-time";
 import { RsvpButtons } from "@/components/rsvp-buttons";
+import { ScoreFields, type ScorerOption } from "@/components/score-form";
+import { ScorerLine } from "@/components/scorer-line";
 import type { GroupContext } from "@/lib/data";
 import type { MatchWithRsvps } from "@/lib/types";
 
@@ -15,6 +17,8 @@ type MatchCardProps = {
   context: GroupContext;
   /** Server render time, passed in so every card agrees on "now". */
   now: number;
+  /** Team id → player ids; lists fixed-team players as possible scorers. */
+  rosters?: Map<string, string[]>;
 };
 
 const statusStyles = {
@@ -23,8 +27,8 @@ const statusStyles = {
   cancelled: "bg-red-300/10 text-red-200",
 } as const;
 
-export function MatchCard({ match, context, now }: MatchCardProps) {
-  const { viewer, isAdmin, teams, memberName, teamName } = context;
+export function MatchCard({ match, context, now, rosters }: MatchCardProps) {
+  const { viewer, isAdmin, teams, members, memberName, teamName } = context;
   const fixedTeams = Boolean(match.home_team_id && match.away_team_id);
   const captainOfEither = teams.some(
     (team) => team.captain_id === viewer.id && (team.id === match.home_team_id || team.id === match.away_team_id),
@@ -38,9 +42,22 @@ export function MatchCard({ match, context, now }: MatchCardProps) {
   const maybe = match.match_rsvps.filter((rsvp) => rsvp.response === "maybe");
   const mine = match.match_rsvps.find((rsvp) => rsvp.user_id === viewer.id)?.response ?? null;
   const needed = match.match_size * 2;
-  const sideLabels = fixedTeams
+  const sideLabels: [string, string] = fixedTeams
     ? [teamName(match.home_team_id), teamName(match.away_team_id)]
     : ["Bibs", "Skins"];
+  const option = (userId: string): ScorerOption => ({ id: userId, name: memberName(userId) });
+  const sidePlayers = (side: "home" | "away") => {
+    if (fixedTeams) {
+      const teamId = side === "home" ? match.home_team_id : match.away_team_id;
+      return (rosters?.get(teamId ?? "") ?? []).map(option);
+    }
+    return (match.pickup_teams?.[side] ?? []).map(option);
+  };
+  // People who said they were going come first in the "add a scorer" list.
+  const goingIds = new Set(going.map((rsvp) => rsvp.user_id));
+  const everyone = [...members]
+    .sort((a, b) => Number(goingIds.has(b.user_id)) - Number(goingIds.has(a.user_id)))
+    .map((member) => option(member.user_id));
 
   return (
     <article className={`panel p-5 sm:p-6 ${match.status === "cancelled" ? "opacity-70" : ""}`}>
@@ -78,6 +95,19 @@ export function MatchCard({ match, context, now }: MatchCardProps) {
           </div>
         ) : null}
       </div>
+
+      {match.status === "completed" && match.goals?.length ? (
+        <div className="mt-3 grid gap-1 text-sm text-slate-300 sm:grid-cols-2">
+          {(["home", "away"] as const).map((side, index) =>
+            match.goals!.some((goal) => goal.side === side) ? (
+              <p key={side}>
+                <span className="text-slate-500">{sideLabels[index]}: </span>
+                <ScorerLine goals={match.goals} side={side} name={memberName} />
+              </p>
+            ) : null,
+          )}
+        </div>
+      ) : null}
 
       {isOpen ? (
         <div className="mt-5 border-t border-white/10 pt-4">
@@ -157,30 +187,16 @@ export function MatchCard({ match, context, now }: MatchCardProps) {
               </summary>
               <ActionForm action={recordMatchScore} className="mt-3 flex flex-wrap items-end gap-3" resetOnSuccess={false}>
                 <input type="hidden" name="matchId" value={match.id} />
-                <label className="text-sm text-slate-300">
-                  {sideLabels[0]}
-                  <input
-                    className="form-input mt-1 w-20"
-                    type="number"
-                    name="homeScore"
-                    min={0}
-                    max={99}
-                    required
-                    defaultValue={match.home_score ?? ""}
-                  />
-                </label>
-                <label className="text-sm text-slate-300">
-                  {sideLabels[1]}
-                  <input
-                    className="form-input mt-1 w-20"
-                    type="number"
-                    name="awayScore"
-                    min={0}
-                    max={99}
-                    required
-                    defaultValue={match.away_score ?? ""}
-                  />
-                </label>
+                <ScoreFields
+                  labels={sideLabels}
+                  candidates={{ home: sidePlayers("home"), away: sidePlayers("away") }}
+                  everyone={everyone}
+                  initialScore={[match.home_score, match.away_score]}
+                  initialGoals={match.goals ?? []}
+                />
+                <p className="basis-full text-xs text-slate-500">
+                  Tap + for each goal. Scorers are optional; they feed the group&apos;s stats.
+                </p>
                 <SubmitButton pendingText="Saving…">Save score</SubmitButton>
               </ActionForm>
             </details>

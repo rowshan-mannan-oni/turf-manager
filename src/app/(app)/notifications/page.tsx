@@ -28,6 +28,11 @@ const icons: Record<string, string> = {
   tournament_created: "🏆",
   fixture_result: "🏁",
   member_joined: "👋",
+  match_reminder: "⏰",
+  match_rsvp_nudge: "❓",
+  fixture_reminder: "⏰",
+  fixture_scheduled: "📅",
+  tournament_redrawn: "🔀",
 };
 
 async function NotificationList() {

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { dbMessage, fail, field, firstIssue, ok } from "@/lib/action-helpers";
+import { dbMessage, fail, field, firstIssue, ok, parseScorers } from "@/lib/action-helpers";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { localDateTimeToUtc } from "@/lib/time";
@@ -109,12 +109,15 @@ export async function recordMatchScore(_: ActionResult, formData: FormData): Pro
       awayScore: field(formData, "awayScore"),
     });
   if (!parsed.success) return fail("Scores must be whole numbers from 0 to 99.");
+  const scorers = parseScorers(formData);
+  if (scorers === "invalid") return fail("Check the goal scorers.");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_match_score", {
     target_match_id: parsed.data.matchId,
     new_home_score: parsed.data.homeScore,
     new_away_score: parsed.data.awayScore,
+    scorers,
   });
   if (error) return fail(dbMessage(error, "Could not save the score."));
 

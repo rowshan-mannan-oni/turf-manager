@@ -6,14 +6,14 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { TimeZoneField } from "@/components/local-time";
 import { MatchCard } from "@/components/match-card";
 import { SectionSkeleton } from "@/components/skeletons";
-import { DataLoadError, getGroupContext } from "@/lib/data";
+import { DataLoadError, getGroupContext, getTeamRosters } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { MatchWithRsvps, Team } from "@/lib/types";
 
 type Params = Promise<{ id: string }>;
 
 const MATCH_COLUMNS =
-  "id,group_id,title,match_size,scheduled_at,location,duration_minutes,created_by,status,home_team_id,away_team_id,turf_id,home_score,away_score,pickup_teams,match_rsvps(user_id,response)";
+  "id,group_id,title,match_size,scheduled_at,location,duration_minutes,created_by,status,home_team_id,away_team_id,turf_id,home_score,away_score,pickup_teams,match_rsvps(user_id,response),goals(scorer_id,side,goals)";
 
 function CreateMatchForm({ groupId, teams, turfs }: { groupId: string; teams: Team[]; turfs: { id: string; name: string }[] }) {
   return (
@@ -105,8 +105,9 @@ async function MatchesContent({ params }: { params: Params }) {
   // score can be recorded from the same list.
   const cutoff = new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString();
 
-  const [context, upcomingResult, pastResult, turfsResult] = await Promise.all([
+  const [context, rosters, upcomingResult, pastResult, turfsResult] = await Promise.all([
     getGroupContext(id),
+    getTeamRosters(id),
     supabase.from("matches").select(MATCH_COLUMNS).eq("group_id", id).gte("scheduled_at", cutoff).order("scheduled_at"),
     supabase
       .from("matches")
@@ -141,7 +142,7 @@ async function MatchesContent({ params }: { params: Params }) {
             No upcoming matches. Schedule one above.
           </p>
         ) : (
-          upcoming.map((match) => <MatchCard key={match.id} match={match} context={context} now={nowMs} />)
+          upcoming.map((match) => <MatchCard key={match.id} match={match} context={context} now={nowMs} rosters={rosters} />)
         )}
       </section>
 
@@ -149,7 +150,7 @@ async function MatchesContent({ params }: { params: Params }) {
         <section className="space-y-4">
           <h2 className="text-2xl font-semibold tracking-tight">Recent</h2>
           {past.map((match) => (
-            <MatchCard key={match.id} match={match} context={context} now={nowMs} />
+            <MatchCard key={match.id} match={match} context={context} now={nowMs} rosters={rosters} />
           ))}
         </section>
       ) : null}

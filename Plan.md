@@ -305,7 +305,7 @@ tenants, not one project per group.
 - [x] Pick-up matches (random even split of players who RSVP'd "going").
 - [x] Turf management UI, slot booking, and match-linked bookings with conflict protection.
 - [ ] Group stage + knockout format (hidden in the UI until implemented).
-- [ ] Re-generate / manually adjust fixtures.
+- [x] Re-generate / manually adjust fixtures (kick-off times, home/away swaps, first-round knockout re-pairing, redraw with new teams or format).
 
 ### Phase 3 — Polish & Real-time
 - [x] Supabase Realtime for live RSVP/results.
@@ -316,11 +316,12 @@ tenants, not one project per group.
 - [x] Only group admins create teams (and choose the captain); players request to join.
 - [x] Private per-team chats, visible only to that team's players.
 - [x] In-app notification centre with realtime badge and toasts.
-- [ ] Email notifications / reminders.
-- [ ] PWA / add-to-home-screen for mobile.
+- [x] Match and fixture reminders (day before, 2 hours before, RSVP nudge) via pg_cron.
+- [x] Phone push notifications (Web Push) and PWA / add-to-home-screen.
+- [ ] Email notifications.
 
 ### Phase 4 — Nice-to-haves
-- Team stats / player stats.
+- [x] Team stats / player stats (goal scorers, top scorers, W/D/L, attendance).
 - Standings tiebreakers and playoff logic.
 - Import/export fixtures.
 - Group chat or match comments.
